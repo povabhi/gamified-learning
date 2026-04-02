@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Detective — CAP456</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080b10;--surf:#0f1318;--surf2:#161b24;--surf3:#1d2330;
+  --bdr:#232a38;--bdr2:#2d3748;
+  --acc:#f5c842;--acc2:#e05c3a;--acc3:#3ae0a0;--acc4:#6c8ef5;
+  --txt:#e8eaf0;--mut:#6b7280;--mut2:#9ca3af;
+  --ok:#22c55e;--err:#ef4444;
+  --u1:#f5c842;--u2:#e05c3a;--u3:#3ae0a0;--u4:#6c8ef5;--u5:#e879f9;--u6:#fb923c;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--txt);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;opacity:.3;pointer-events:none;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");}
+
+/* ── SCREENS ── */
+.scr{display:none;min-height:100vh;position:relative;z-index:1;flex-direction:column;}
+.scr.on{display:flex;}
+
+/* ── SHARED COMPONENTS ── */
+.topbar{background:var(--surf);border-bottom:1px solid var(--bdr);padding:.7rem 1.5rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;}
+.logo{font-family:'Bebas Neue',cursive;font-size:1.4rem;letter-spacing:2px;color:var(--acc);}
+.btn{background:var(--acc);color:#000;border:none;padding:.7rem 1.4rem;font-family:'Bebas Neue',cursive;font-size:1.1rem;letter-spacing:2px;cursor:pointer;transition:all .2s;}
+.btn:hover{background:#ffd966;transform:translateY(-1px);}
+.btn.ghost{background:transparent;border:1px solid var(--bdr);color:var(--mut);font-size:.75rem;padding:.4rem .85rem;letter-spacing:1px;}
+.btn.ghost:hover{border-color:var(--acc);color:var(--acc);transform:none;}
+.btn.danger{background:var(--err);color:#fff;}
+.btn.danger:hover{background:#dc2626;}
+.btn.green{background:var(--acc3);color:#000;}
+input,textarea,select{background:var(--surf2);border:1px solid var(--bdr);color:var(--txt);padding:.7rem 1rem;font-family:'DM Sans',sans-serif;font-size:.9rem;outline:none;transition:border-color .2s;width:100%;}
+input:focus,textarea:focus,select:focus{border-color:var(--acc);}
+label{font-size:.68rem;font-family:'Space Mono',monospace;color:var(--mut);letter-spacing:2px;display:block;margin-bottom:.3rem;}
+.field{display:flex;flex-direction:column;gap:.3rem;margin-bottom:1rem;}
+.chip{background:var(--surf2);border:1px solid var(--bdr);padding:.2rem .55rem;font-size:.68rem;font-family:'Space Mono',monospace;color:var(--mut);}
+.tag-acc{border-color:rgba(108,142,245,.35);color:var(--acc4);}
+.panel{background:var(--surf);border:1px solid var(--bdr);padding:1.5rem;}
+.section-title{font-family:'Bebas Neue',cursive;font-size:1.5rem;letter-spacing:2px;margin-bottom:1rem;}
+.stat-card{background:var(--surf);border:1px solid var(--bdr);padding:1.2rem;}
+.sc-lbl{font-size:.63rem;font-family:'Space Mono',monospace;color:var(--mut);letter-spacing:2px;margin-bottom:.4rem;}
+.sc-val{font-family:'Bebas Neue',cursive;font-size:2.2rem;}
+.toast-wrap{position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;display:flex;flex-direction:column;gap:.5rem;}
+.toast{background:var(--surf);border:1px solid var(--acc);padding:.8rem 1.2rem;font-family:'Space Mono',monospace;font-size:.75rem;transform:translateX(120px);opacity:0;transition:all .3s;}
+.toast.on{transform:translateX(0);opacity:1;}
+.toast.err{border-color:var(--err);}
+.toast.ok-t{border-color:var(--ok);}
+
+/* ═══════════ LOGIN ═══════════ */
+#loginScr{align-items:center;justify-content:center;padding:2rem;
+  background:radial-gradient(ellipse at 30% 20%,rgba(108,142,245,.07) 0%,transparent 60%);}
+.login-box{display:grid;grid-template-columns:1.1fr .9fr;max-width:900px;width:100%;border:1px solid var(--bdr2);background:var(--surf);overflow:hidden;}
+.login-left{padding:3rem;background:linear-gradient(135deg,#080d16,#0f1825);border-right:1px solid var(--bdr);display:flex;flex-direction:column;gap:2rem;justify-content:space-between;}
+.brand{font-family:'Bebas Neue',cursive;font-size:3.6rem;line-height:.9;color:var(--acc);}
+.brand small{display:block;font-size:.8rem;letter-spacing:8px;color:var(--mut);font-family:'Space Mono',monospace;margin-top:.5rem;}
+.unit-list{display:flex;flex-direction:column;gap:.35rem;}
+.urow{display:flex;align-items:center;gap:.6rem;font-size:.7rem;font-family:'Space Mono',monospace;color:var(--mut);}
+.udot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.login-right{padding:2.5rem;display:flex;flex-direction:column;gap:1.2rem;}
+.login-right h2{font-family:'Bebas Neue',cursive;font-size:2rem;letter-spacing:2px;}
+.role-tabs{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;}
+.rtab{background:var(--surf2);border:1px solid var(--bdr);padding:.55rem;font-size:.78rem;font-family:'Space Mono',monospace;cursor:pointer;color:var(--mut);transition:all .2s;text-align:center;}
+.rtab.on{border-color:var(--acc);color:var(--acc);background:rgba(245,200,66,.06);}
+.hint-txt{font-size:.7rem;color:var(--mut);text-align:center;font-family:'Space Mono',monospace;}
+
+/* ═══════════ STUDENT GAME ═══════════ */
+#gameScr .topbar .right{display:flex;align-items:center;gap:1.2rem;}
+.stat-chip{display:flex;align-items:center;gap:.35rem;font-size:.75rem;font-family:'Space Mono',monospace;}
+.stat-chip .v{color:var(--acc);font-weight:700;}
+
+/* CASE SELECT */
+#caseSelectView{padding:2rem;overflow-y:auto;}
+.page-h{margin-bottom:2rem;}
+.page-h h1{font-family:'Bebas Neue',cursive;font-size:2.8rem;letter-spacing:3px;}
+.page-h p{font-family:'Space Mono',monospace;font-size:.72rem;color:var(--mut);margin-top:.25rem;}
+.room-info-bar{background:rgba(108,142,245,.08);border:1px solid rgba(108,142,245,.25);padding:.75rem 1.2rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:1rem;font-family:'Space Mono',monospace;font-size:.75rem;}
+.room-info-bar strong{color:var(--acc4);}
+.cases-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:1rem;}
+.case-card{background:var(--surf);border:1px solid var(--bdr);padding:1.4rem;cursor:pointer;transition:all .22s;position:relative;overflow:hidden;}
+.case-card .top-line{height:3px;position:absolute;top:0;left:0;right:0;}
+.case-card:hover:not(.locked){transform:translateY(-3px);border-color:var(--bdr2);}
+.case-card.locked{opacity:.35;cursor:not-allowed;}
+.case-card.done{border-color:rgba(58,224,160,.25);}
+.case-card.in-progress-lock{opacity:.4;cursor:not-allowed;}
+.case-unit{font-size:.62rem;font-family:'Space Mono',monospace;color:var(--mut);letter-spacing:2px;margin:.5rem 0 .3rem;}
+.case-title{font-family:'Bebas Neue',cursive;font-size:1.4rem;letter-spacing:1px;margin-bottom:.35rem;line-height:1.1;}
+.case-desc{font-size:.78rem;color:var(--mut2);line-height:1.6;margin-bottom:.85rem;}
+.case-foot{display:flex;justify-content:space-between;align-items:center;padding-top:.7rem;border-top:1px solid var(--bdr);}
+.xp-lbl{font-size:.73rem;font-family:'Space Mono',monospace;color:var(--acc);}
+.diff-easy{color:var(--acc3);font-size:.68rem;font-family:'Space Mono',monospace;}
+.diff-medium{color:var(--acc);font-size:.68rem;font-family:'Space Mono',monospace;}
+.diff-hard{color:var(--acc2);font-size:.68rem;font-family:'Space Mono',monospace;}
+
+/* ACTIVE CASE */
+#activeCaseView{padding:1.5rem;display:none;flex-direction:column;gap:1.5rem;}
+#activeCaseView.on{display:flex;}
+.case-hdr{display:flex;align-items:flex-start;justify-content:space-between;padding-bottom:1.2rem;border-bottom:1px solid var(--bdr);}
+.chdr-l .unit-lbl{font-size:.62rem;font-family:'Space Mono',monospace;letter-spacing:3px;margin-bottom:.3rem;}
+.chdr-l h2{font-family:'Bebas Neue',cursive;font-size:2rem;letter-spacing:2px;}
+.chdr-l p{font-size:.8rem;color:var(--mut2);margin-top:.25rem;max-width:520px;line-height:1.55;}
+.prog-row{display:flex;align-items:center;gap:.75rem;margin-top:.65rem;}
+.prog-bar{background:var(--surf2);height:4px;flex:1;max-width:200px;}
+.prog-fill{height:100%;background:var(--acc);transition:width .4s;}
+.prog-txt{font-size:.65rem;font-family:'Space Mono',monospace;color:var(--mut);}
+.timer-box{background:var(--surf2);border:1px solid var(--bdr);padding:.65rem 1.2rem;text-align:center;flex-shrink:0;}
+.timer-lbl{font-size:.58rem;font-family:'Space Mono',monospace;color:var(--mut);letter-spacing:3px;}
+.timer-val{font-family:'Bebas Neue',cursive;font-size:1.9rem;color:var(--acc);}
+.timer-val.red{color:var(--err);animation:blink .5s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.case-body{display:grid;grid-template-columns:1fr 380px;gap:1.2rem;}
+.evidence-panel{background:var(--surf);border:1px solid var(--bdr);padding:1.4rem;}
+.panel-lbl{font-size:.62rem;font-family:'Space Mono',monospace;color:var(--mut);letter-spacing:3px;margin-bottom:.85rem;display:flex;align-items:center;gap:.4rem;}
+.panel-lbl::before{content:'';width:3px;height:3px;background:var(--acc);display:block;}
+/* table */
+.dtbl{width:100%;border-collapse:collapse;font-size:.75rem;font-family:'Space Mono',monospace;}
+.dtbl th{background:var(--surf3);padding:.42rem .65rem;text-align:left;color:var(--mut);font-size:.62rem;letter-spacing:1px;border-bottom:1px solid var(--bdr);}
+.dtbl td{padding:.42rem .65rem;border-bottom:1px solid rgba(255,255,255,.025);}
+.dtbl tr:hover td{background:rgba(255,255,255,.015);}
+.hi-r td{color:var(--acc2)!important;background:rgba(224,92,58,.07)!important;}
+.hi-g td{color:var(--acc3)!important;background:rgba(58,224,160,.06)!important;}
+/* chart */
+.chart-sec{margin-top:1.3rem;}
+.bar-row{display:flex;align-items:flex-end;gap:4px;height:100px;}
+.bar{flex:1;min-width:16px;transition:opacity .2s;cursor:default;}
+.bar.out{animation:pulse 1.2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.bar-lbls{display:flex;gap:4px;margin-top:3px;}
+.bar-lbls span{flex:1;font-size:.55rem;font-family:'Space Mono',monospace;color:var(--mut);text-align:center;min-width:16px;}
+.info-boxes{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:1rem;}
+.ib{background:var(--surf2);border:1px solid var(--bdr);padding:.65rem;}
+.ib-lbl{font-size:.58rem;font-family:'Space Mono',monospace;color:var(--mut);letter-spacing:2px;margin-bottom:.2rem;}
+.ib-val{font-size:.82rem;font-weight:600;}
+/* Q panel */
+.q-panel{display:flex;flex-direction:column;gap:.85rem;}
+.q-card{background:var(--surf);border:1px solid var(--bdr);padding:1.4rem;}
+.q-num{font-size:.62rem;font-family:'Space Mono',monospace;color:var(--mut);margin-bottom:.4rem;letter-spacing:2px;}
+.co-tag{display:inline-block;padding:.1rem .5rem;background:rgba(108,142,245,.1);border:1px solid rgba(108,142,245,.28);font-size:.6rem;font-family:'Space Mono',monospace;color:var(--acc4);margin-bottom:.65rem;}
+.q-text{font-size:.88rem;line-height:1.65;margin-bottom:.9rem;}
+.opts{display:flex;flex-direction:column;gap:.4rem;}
+.opt{background:var(--surf2);border:1px solid var(--bdr);padding:.58rem .85rem;text-align:left;color:var(--txt);font-size:.82rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .16s;display:flex;align-items:center;gap:.65rem;}
+.opt:hover:not(:disabled){border-color:var(--acc4);background:rgba(108,142,245,.055);}
+.opt.correct{border-color:var(--ok);background:rgba(34,197,94,.08);color:var(--ok);}
+.opt.wrong{border-color:var(--err);background:rgba(239,68,68,.08);color:var(--err);}
+.opt:disabled{cursor:not-allowed;}
+.opt-lt{width:20px;height:20px;border:1px solid var(--bdr);display:flex;align-items:center;justify-content:center;font-size:.62rem;font-family:'Space Mono',monospace;flex-shrink:0;}
+.feedback{font-size:.75rem;padding:.7rem;margin-top:.45rem;font-family:'Space Mono',monospace;line-height:1.6;display:none;}
+.feedback.ok{background:rgba(34,197,94,.07);color:var(--ok);border-left:3px solid var(--ok);}
+.feedback.no{background:rgba(239,68,68,.07);color:var(--err);border-left:3px solid var(--err);}
+.hint-btn{background:transparent;border:1px dashed var(--bdr2);color:var(--mut);padding:.45rem;font-size:.7rem;font-family:'Space Mono',monospace;cursor:pointer;width:100%;margin-top:.3rem;transition:all .2s;}
+.hint-btn:hover{border-color:var(--acc4);color:var(--acc4);}
+.hint-box{background:rgba(108,142,245,.07);border:1px solid rgba(108,142,245,.2);padding:.7rem;font-size:.75rem;font-family:'Space Mono',monospace;color:var(--acc4);margin-top:.4rem;display:none;line-height:1.6;}
+.btn-next{background:var(--acc);color:#000;border:none;padding:.65rem;font-family:'Bebas Neue',cursive;font-size:1.1rem;letter-spacing:2px;cursor:pointer;margin-top:.5rem;transition:all .2s;width:100%;display:none;}
+.btn-next:hover{background:#ffd966;}
+
+/* RESULT */
+#resultView{display:none;padding:3rem 2rem;align-items:center;justify-content:center;flex-direction:column;overflow-y:auto;}
+#resultView.on{display:flex;}
+.result-card{background:var(--surf);border:1px solid var(--bdr);padding:2.5rem;max-width:580px;width:100%;text-align:center;position:relative;}
+.result-card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at top,rgba(245,200,66,.04),transparent 65%);pointer-events:none;}
+.rgrade{font-family:'Bebas Neue',cursive;font-size:7rem;line-height:1;letter-spacing:-4px;}
+.rgrade.A{color:var(--acc3)}.rgrade.B{color:var(--acc)}.rgrade.C{color:var(--acc2)}.rgrade.D{color:var(--err)}
+.rscore{font-family:'Space Mono',monospace;font-size:.85rem;color:var(--mut);margin-top:.3rem;}
+.rtitle{font-family:'Bebas Neue',cursive;font-size:1.6rem;letter-spacing:2px;margin:1.2rem 0 .4rem;}
+.co-cov{background:var(--surf2);border:1px solid var(--bdr);padding:.85rem;margin:.85rem 0;text-align:left;}
+.co-cov-t{font-size:.62rem;font-family:'Space Mono',monospace;color:var(--mut);letter-spacing:3px;margin-bottom:.5rem;}
+.co-pills{display:flex;flex-wrap:wrap;gap:.35rem;}
+.co-pill{padding:.18rem .55rem;font-size:.65rem;font-family:'Space Mono',monospace;background:rgba(108,142,245,.09);border:1px solid rgba(108,142,245,.22);color:var(--acc4);}
+.r-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin:1.2rem 0;}
+.rb{background:var(--surf2);border:1px solid var(--bdr);padding:.85rem;}
+.rb-lbl{font-size:.6rem;font-family:'Space Mono',monospace;color:var(--mut);letter-spacing:2px;margin-bottom:.25rem;}
+.rb-v{font-family:'Bebas Neue',cursive;font-size:1.6rem;}
+
+/* ═══════════ TEACHER ═══════════ */
+#teacherScr{}
+.t-nav{background:var(--surf);border-bottom:1px solid var(--bdr);padding:.65rem 1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;}
+.nav-tabs{display:flex;gap:.15rem;flex-wrap:wrap;}
+.ntab{background:transparent;border:none;border-bottom:2px solid transparent;padding:.45rem .9rem;font-size:.72rem;font-family:'Space Mono',monospace;color:var(--mut);cursor:pointer;transition:all .2s;}
+.ntab.on{color:var(--acc);border-bottom-color:var(--acc);}
+.t-body{padding:1.5rem;flex:1;overflow-y:auto;}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:.85rem;margin-bottom:1.5rem;}
+/* ROOM CARDS */
+.rooms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-bottom:1.5rem;}
+.room-card{background:var(--surf);border:1px solid var(--bdr);padding:1.3rem;position:relative;overflow:hidden;}
+.room-card .rc-top{height:3px;position:absolute;top:0;left:0;right:0;background:var(--acc);}
+.room-code{font-family:'Bebas Neue',cursive;font-size:2rem;letter-spacing:3px;color:var(--acc);}
+.room-name{font-size:.85rem;font-weight:600;margin-bottom:.25rem;}
+.room-sub{font-size:.72rem;color:var(--mut2);margin-bottom:.75rem;}
+.room-stats{display:flex;gap:1rem;margin-bottom:.85rem;}
+.rs-item{display:flex;flex-direction:column;}
+.rs-lbl{font-size:.58rem;font-family:'Space Mono',monospace;color:var(--mut);letter-spacing:1px;}
+.rs-val{font-family:'Bebas Neue',cursive;font-size:1.3rem;color:var(--acc3);}
+/* LB */
+.lb-wrap{background:var(--surf);border:1px solid var(--bdr);overflow:hidden;}
+.lb-head,.lb-row{display:grid;grid-template-columns:42px 1fr 80px 80px 80px 90px 70px;padding:.6rem 1.2rem;align-items:center;}
+.lb-head{background:var(--surf2);font-size:.62rem;font-family:'Space Mono',monospace;color:var(--mut);letter-spacing:1px;border-bottom:1px solid var(--bdr);}
+.lb-row{border-bottom:1px solid rgba(255,255,255,.025);transition:background .12s;}
+.lb-row:hover{background:rgba(255,255,255,.015);}
+.lb-rank{font-family:'Bebas Neue',cursive;font-size:1.2rem;color:var(--mut);}
+.lb-rank.g1{color:var(--acc)}.lb-rank.g2{color:#9ca3af}.lb-rank.g3{color:#92400e}
+.lb-nm{font-weight:600;font-size:.85rem;}
+.lb-sc{font-family:'Space Mono',monospace;font-size:.8rem;color:var(--acc);font-weight:700;}
+.lb-unit{font-family:'Space Mono',monospace;font-size:.68rem;color:var(--mut2);}
+.lb-tm{font-family:'Space Mono',monospace;font-size:.72rem;color:var(--mut);}
+.lb-ac{font-family:'Space Mono',monospace;font-size:.72rem;}
+.gp{display:inline-block;padding:.16rem .5rem;font-family:'Space Mono',monospace;font-size:.68rem;font-weight:700;}
+.gA{background:rgba(58,224,160,.1);color:var(--acc3)}.gB{background:rgba(245,200,66,.1);color:var(--acc)}.gC{background:rgba(224,92,58,.1);color:var(--acc2)}.gD{background:rgba(239,68,68,.1);color:var(--err)}
+
+/* MCQ CREATOR */
+.mcq-creator{max-width:800px;}
+.mcq-form{background:var(--surf);border:1px solid var(--bdr);padding:1.5rem;margin-bottom:1rem;}
+.opt-inputs{display:flex;flex-direction:column;gap:.5rem;}
+.opt-row{display:flex;gap:.5rem;align-items:center;}
+.opt-row input{flex:1;}
+.opt-correct-radio{width:18px;height:18px;accent-color:var(--acc3);flex-shrink:0;cursor:pointer;}
+.existing-qs{display:flex;flex-direction:column;gap:.6rem;margin-top:1rem;}
+.eq-card{background:var(--surf2);border:1px solid var(--bdr);padding:1rem;display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;}
+.eq-text{font-size:.82rem;line-height:1.5;flex:1;}
+.eq-meta{font-size:.65rem;font-family:'Space Mono',monospace;color:var(--mut);margin-top:.3rem;}
+.eq-del{background:transparent;border:1px solid var(--err);color:var(--err);padding:.3rem .6rem;font-size:.68rem;cursor:pointer;flex-shrink:0;}
+.eq-del:hover{background:rgba(239,68,68,.1);}
+
+/* CO / UNIT ANALYTICS */
+.analytics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.85rem;margin-bottom:1.5rem;}
+.an-card{background:var(--surf);border:1px solid var(--bdr);padding:1.1rem;border-top:3px solid;}
+.an-title{font-family:'Bebas Neue',cursive;font-size:1.05rem;letter-spacing:1px;margin-bottom:.65rem;}
+.an-stats{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;}
+.an-s{background:var(--surf2);padding:.55rem;}
+.an-sl{font-size:.58rem;font-family:'Space Mono',monospace;color:var(--mut);}
+.an-sv{font-family:'Bebas Neue',cursive;font-size:1.3rem;}
+.co-bar-row{background:var(--surf);border:1px solid var(--bdr);padding:1rem;margin-bottom:.6rem;}
+.co-bar-lbl{display:flex;justify-content:space-between;font-size:.72rem;font-family:'Space Mono',monospace;color:var(--mut2);margin-bottom:.4rem;}
+.co-bar-bg{background:var(--surf2);height:5px;}
+.co-bar-fill{height:100%;background:var(--acc4);transition:width .5s;}
+
+/* ═══════════ JOIN ROOM ═══════════ */
+#joinRoomScr{align-items:center;justify-content:center;padding:2rem;
+  background:radial-gradient(ellipse at 60% 80%,rgba(58,224,160,.05) 0%,transparent 60%);}
+.join-box{background:var(--surf);border:1px solid var(--bdr);padding:2.5rem;max-width:440px;width:100%;}
+.join-box h2{font-family:'Bebas Neue',cursive;font-size:2.2rem;letter-spacing:2px;margin-bottom:.3rem;}
+.join-box p{font-size:.8rem;color:var(--mut2);margin-bottom:1.5rem;font-family:'Space Mono',monospace;}
+.room-code-display{font-family:'Bebas Neue',cursive;font-size:3rem;letter-spacing:6px;color:var(--acc);text-align:center;background:var(--surf2);border:1px solid var(--bdr);padding:1rem;margin:.5rem 0 1rem;}
+
+/* ANTI-REFRESH OVERLAY */
+#antiRefreshOverlay{display:none;position:fixed;inset:0;background:rgba(8,11,16,.97);z-index:9998;align-items:center;justify-content:center;flex-direction:column;gap:1.5rem;text-align:center;padding:2rem;}
+#antiRefreshOverlay.on{display:flex;}
+#antiRefreshOverlay h2{font-family:'Bebas Neue',cursive;font-size:3rem;color:var(--err);}
+#antiRefreshOverlay p{font-family:'Space Mono',monospace;font-size:.85rem;color:var(--mut2);max-width:400px;line-height:1.8;}
+
+/* responsive */
+@media(max-width:760px){
+  .login-box{grid-template-columns:1fr}.login-left{display:none;}
+  .case-body{grid-template-columns:1fr;}
+  .stats-row{grid-template-columns:1fr 1fr;}
+  .lb-head,.lb-row{grid-template-columns:36px 1fr 65px 65px;}
+  .lb-unit,.lb-tm,.lb-ac{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- ANTI-REFRESH OVERLAY -->
+<div id="antiRefreshOverlay">
+  <div style="font-size:3rem;">🚫</div>
+  <h2>CHEATING DETECTED</h2>
+  <p>You refreshed the page during an active test.<br>Your attempt has been marked as <strong style="color:var(--err);">DISQUALIFIED</strong>.<br>Contact your teacher to reset your session.</p>
+  <button class="btn danger" onclick="clearRefreshLock()">I UNDERSTAND — EXIT TEST</button>
+</div>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="loginScr" class="scr on">
+  <div class="login-box">
+    <div class="login-left">
+      <div>
+        <div class="brand">DATA<br>DETECTIVE<small>CAP456 — BIG DATA ANALYTICS</small></div>
+      </div>
+      <div class="unit-list">
+        <div style="font-size:.6rem;font-family:'Space Mono',monospace;color:var(--mut);letter-spacing:3px;margin-bottom:.4rem;">SYLLABUS — 6 UNITS</div>
+        <div class="urow"><div class="udot" style="background:var(--u1)"></div>UNIT I — Fundamentals & 5Vs</div>
+        <div class="urow"><div class="udot" style="background:var(--u2)"></div>UNIT II — Business Drivers</div>
+        <div class="urow"><div class="udot" style="background:var(--u3)"></div>UNIT III — Adoption Considerations</div>
+        <div class="urow"><div class="udot" style="background:var(--u4)"></div>UNIT IV — Storage & NoSQL</div>
+        <div class="urow"><div class="udot" style="background:var(--u5)"></div>UNIT V — Hadoop Ecosystem</div>
+        <div class="urow"><div class="udot" style="background:var(--u6)"></div>UNIT VI — Analysis Techniques</div>
+      </div>
+      <div style="font-size:.67rem;font-family:'Space Mono',monospace;color:var(--mut);border-left:2px solid var(--acc2);padding-left:.75rem;line-height:1.9;">
+        🏠 ROOM SYSTEM — MULTI-CLASS SUPPORT<br>
+        🔒 ANTI-REFRESH LOCK — NO CHEATING<br>
+        📝 TEACHER MCQ CREATOR<br>
+        🏆 LIVE LEADERBOARD PER ROOM
+      </div>
+    </div>
+    <div class="login-right">
+      <div><h2>ENTER THE LAB</h2><p style="font-size:.72rem;color:var(--mut);font-family:'Space Mono',monospace;">Session 2025-26 · PTU</p></div>
+      <div class="role-tabs">
+        <div class="rtab on" onclick="setRole('student',this)">🎓 STUDENT</div>
+        <div class="rtab" onclick="setRole('teacher',this)">👨‍🏫 TEACHER</div>
+      </div>
+      <div class="field"><label>NAME / ROLL NUMBER</label><input id="lName" placeholder="e.g. Abhi — 21BCA042"/></div>
+      <div id="passField" class="field" style="display:none;"><label>TEACHER PASSWORD</label><input type="password" id="lPass" placeholder="password"/></div>
+      <div id="roomField" class="field"><label>ROOM CODE (given by teacher)</label><input id="lRoom" placeholder="e.g. BDA2025" style="text-transform:uppercase;letter-spacing:3px;"/></div>
+      <button class="btn" style="width:100%;" onclick="doLogin()">▶ START INVESTIGATION</button>
+      <div class="hint-txt">Teacher pass: <strong>teach@123</strong> &nbsp;|&nbsp; Demo room: <strong>DEMO01</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ STUDENT GAME ═══ -->
+<div id="gameScr" class="scr">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:1rem;">
+      <div class="logo">DATA DETECTIVE</div>
+      <div class="chip" id="userLabel">—</div>
+      <div class="chip tag-acc" id="roomLabel">ROOM —</div>
+    </div>
+    <div class="right">
+      <div class="stat-chip">⚡ <span class="v" id="xpV">0</span></div>
+      <div class="stat-chip">🔥 <span class="v" id="strV">0</span></div>
+      <div class="stat-chip">✅ <span class="v" id="caseV">0/0</span></div>
+      <button class="btn ghost" onclick="logout()">LOGOUT</button>
+    </div>
+  </div>
+
+  <!-- CASE SELECT -->
+  <div id="caseSelectView" style="padding:2rem;overflow-y:auto;">
+    <div class="page-h"><h1 id="pageTitle">OPEN CASES</h1><p id="pageSubj">// SELECT A CASE</p></div>
+    <div class="room-info-bar" id="roomInfoBar"><strong id="ribRoom">ROOM —</strong> · <span id="ribSubject">—</span> · <span id="ribStudents">0 students online</span></div>
+    <div class="cases-grid" id="casesGrid"></div>
+  </div>
+
+  <!-- ACTIVE CASE -->
+  <div id="activeCaseView">
+    <div class="case-hdr">
+      <div class="chdr-l">
+        <div class="unit-lbl" id="cUnit">UNIT I</div>
+        <h2 id="cTitle">—</h2>
+        <p id="cDesc">—</p>
+        <div class="prog-row">
+          <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+          <span class="prog-txt" id="progTxt">Q 0/0</span>
+        </div>
+      </div>
+      <div class="timer-box"><div class="timer-lbl">TIME LEFT</div><div class="timer-val" id="timerV">05:00</div></div>
+    </div>
+    <div class="case-body">
+      <div class="evidence-panel"><div class="panel-lbl">EVIDENCE — DATASET</div><div id="evidenceEl"></div></div>
+      <div class="q-panel" id="qPanel"></div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="resultView">
+    <div class="result-card">
+      <div class="rgrade" id="rGrade">A</div>
+      <div class="rscore" id="rScore">Score: 0/100</div>
+      <div class="rtitle" id="rTitle">CASE CLOSED</div>
+      <div class="co-cov"><div class="co-cov-t">COURSE OUTCOMES COVERED</div><div class="co-pills" id="coList"></div></div>
+      <div class="r-grid">
+        <div class="rb"><div class="rb-lbl">CORRECT</div><div class="rb-v" id="rbC">0/0</div></div>
+        <div class="rb"><div class="rb-lbl">XP EARNED</div><div class="rb-v" id="rbX">+0</div></div>
+        <div class="rb"><div class="rb-lbl">TIME TAKEN</div><div class="rb-v" id="rbT">--</div></div>
+        <div class="rb"><div class="rb-lbl">ACCURACY</div><div class="rb-v" id="rbA">0%</div></div>
+      </div>
+      <button class="btn" style="width:100%;" id="backBtn" onclick="backToCases()">◀ BACK TO CASES</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TEACHER ═══ -->
+<div id="teacherScr" class="scr">
+  <div class="t-nav">
+    <div style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">
+      <div class="logo">TEACHER PANEL</div>
+      <div class="nav-tabs">
+        <button class="ntab on" onclick="tTab('rooms',this)">ROOMS</button>
+        <button class="ntab" onclick="tTab('lb',this)">LEADERBOARD</button>
+        <button class="ntab" onclick="tTab('mcq',this)">MCQ CREATOR</button>
+        <button class="ntab" onclick="tTab('analytics',this)">ANALYTICS</button>
+      </div>
+    </div>
+    <button class="btn ghost" onclick="logout()">LOGOUT</button>
+  </div>
+  <div class="t-body">
+
+    <!-- ROOMS TAB -->
+    <div id="roomsTab">
+      <div class="section-title">YOUR ROOMS</div>
+      <div class="rooms-grid" id="roomsGrid"></div>
+      <div class="panel" style="max-width:520px;">
+        <div style="font-family:'Bebas Neue',cursive;font-size:1.2rem;letter-spacing:2px;margin-bottom:1rem;">CREATE NEW ROOM</div>
+        <div class="field"><label>ROOM NAME</label><input id="newRoomName" placeholder="e.g. BCA 3rd Year — Section A"/></div>
+        <div class="field"><label>SUBJECT NAME</label><input id="newRoomSubj" placeholder="e.g. Big Data Analytics — CAP456"/></div>
+        <div class="field"><label>ASSIGN CASE SET (select which cases students see)</label>
+          <div id="caseAssignList" style="display:flex;flex-direction:column;gap:.4rem;margin-top:.3rem;"></div>
+        </div>
+        <button class="btn" onclick="createRoom()">+ CREATE ROOM</button>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD TAB -->
+    <div id="lbTab" style="display:none;">
+      <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;">
+        <div class="section-title" style="margin:0;">LEADERBOARD</div>
+        <div class="field" style="margin:0;min-width:200px;"><select id="lbRoomFilter" onchange="renderLB()"><option value="all">ALL ROOMS</option></select></div>
+      </div>
+      <div class="stats-row" id="lbStats">
+        <div class="stat-card"><div class="sc-lbl">STUDENTS</div><div class="sc-val" style="color:var(--acc)" id="tcS">0</div></div>
+        <div class="stat-card"><div class="sc-lbl">ATTEMPTS</div><div class="sc-val" style="color:var(--acc3)" id="tcA">0</div></div>
+        <div class="stat-card"><div class="sc-lbl">AVG SCORE</div><div class="sc-val" id="tcAvg">0%</div></div>
+        <div class="stat-card"><div class="sc-lbl">TOP STUDENT</div><div class="sc-val" style="color:var(--acc);font-size:1.2rem;" id="tcTop">—</div></div>
+      </div>
+      <div class="lb-wrap">
+        <div class="lb-head"><span>RANK</span><span>NAME</span><span>SCORE</span><span>UNIT</span><span>TIME</span><span>ACC</span><span>GRADE</span></div>
+        <div id="lbBody"></div>
+      </div>
+      <div style="display:flex;gap:.75rem;margin-top:1rem;flex-wrap:wrap;">
+        <button class="btn" style="padding:.65rem 1.3rem;" onclick="exportCSV()">📥 EXPORT CSV</button>
+        <button class="btn ghost" onclick="resetAll()">🗑 RESET ALL DATA</button>
+      </div>
+    </div>
+
+    <!-- MCQ CREATOR TAB -->
+    <div id="mcqTab" style="display:none;">
+      <div class="section-title">MCQ CREATOR — ADD YOUR OWN QUESTIONS</div>
+      <div class="mcq-creator">
+        <div class="mcq-form">
+          <div style="font-family:'Bebas Neue',cursive;font-size:1.1rem;letter-spacing:2px;margin-bottom:1rem;color:var(--acc);">NEW QUESTION</div>
+          <div class="field"><label>SELECT UNIT</label>
+            <select id="mcqUnit">
+              <option value="UNIT I">UNIT I — Fundamentals & 5Vs</option>
+              <option value="UNIT II">UNIT II — Business Drivers</option>
+              <option value="UNIT III">UNIT III — Adoption Considerations</option>
+              <option value="UNIT IV">UNIT IV — Storage & NoSQL</option>
+              <option value="UNIT V">UNIT V — Hadoop Ecosystem</option>
+              <option value="UNIT VI">UNIT VI — Analysis Techniques</option>
+              <option value="CUSTOM">CUSTOM SUBJECT</option>
+            </select>
+          </div>
+          <div class="field" id="customSubjField" style="display:none;"><label>CUSTOM SUBJECT NAME</label><input id="mcqCustomSubj" placeholder="e.g. Operating Systems"/></div>
+          <div class="field"><label>COURSE OUTCOME (CO1–CO5 or custom)</label><input id="mcqCO" placeholder="e.g. CO2" style="max-width:160px;"/></div>
+          <div class="field"><label>QUESTION TEXT</label><textarea id="mcqQ" rows="3" placeholder="Type the question here..."></textarea></div>
+          <div class="field">
+            <label>OPTIONS (mark correct with ● radio button)</label>
+            <div class="opt-inputs" id="optInputs">
+              <div class="opt-row"><input type="radio" name="mcqCorrect" class="opt-correct-radio" value="0" checked/><input id="op0" placeholder="Option A"/></div>
+              <div class="opt-row"><input type="radio" name="mcqCorrect" class="opt-correct-radio" value="1"/><input id="op1" placeholder="Option B"/></div>
+              <div class="opt-row"><input type="radio" name="mcqCorrect" class="opt-correct-radio" value="2"/><input id="op2" placeholder="Option C"/></div>
+              <div class="opt-row"><input type="radio" name="mcqCorrect" class="opt-correct-radio" value="3"/><input id="op3" placeholder="Option D"/></div>
+            </div>
+          </div>
+          <div class="field"><label>HINT (optional — costs student 5 XP)</label><input id="mcqHint" placeholder="One-line clue for students"/></div>
+          <div class="field"><label>ANSWER EXPLANATION (shown after student answers)</label><textarea id="mcqFb" rows="2" placeholder="Explain why the correct answer is correct..."></textarea></div>
+          <button class="btn green" onclick="saveCustomQ()">✓ SAVE QUESTION</button>
+        </div>
+        <div>
+          <div style="font-family:'Bebas Neue',cursive;font-size:1.1rem;letter-spacing:2px;margin-bottom:.75rem;">YOUR SAVED QUESTIONS (<span id="myQCount">0</span>)</div>
+          <div class="existing-qs" id="existingQs"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS TAB -->
+    <div id="analyticsTab" style="display:none;">
+      <div class="section-title">UNIT PERFORMANCE</div>
+      <div class="analytics-grid" id="unitAnalytics"></div>
+      <div class="section-title">CO COVERAGE</div>
+      <div id="coAnalytics"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  BUILT-IN CASES (6 UNITS — CAP456 Syllabus)
+// ═══════════════════════════════════════════════════════════════
+const BUILTIN_CASES = [
+  {
+    id:'u1c1',unit:'UNIT I',uColor:'var(--u1)',num:'CASE 001',
+    title:'5VS OF BIG DATA',
+    desc:'A retail chain generates millions of daily transactions from POS, social media, and IoT. Identify the 5Vs of Big Data from the evidence.',
+    tags:['5Vs','Data Types','Descriptive Analytics'],diff:'easy',xp:80,time:300,
+    cos:['CO1','CO2'],
+    tbl:{h:['Source','Records/Day','Format','Update Rate','Accuracy'],
+      rows:[['POS Terminals','2.4M','Structured (SQL)','Real-time','99.2%'],
+            ['Social Mentions','850K','Unstructured (Text)','Every 5 min','72%'],
+            ['IoT Sensors','18M','Semi-structured (JSON)','Streaming','95.8%'],
+            ['Customer Reviews','42K','Unstructured (Text)','Hourly','68%'],
+            ['Supplier Invoices','12K','Semi-structured (XML)','Daily','98.5%']],
+      hi:[],hig:[2]},
+    chart:{l:'Records/Day (millions)',v:[2.4,.85,18,.042,.012],lb:['POS','Social','IoT','Reviews','Invoices'],out:[2]},
+    ibs:[{l:'TOTAL DAILY RECORDS',v:'21.3 Million'},{l:'DATA FORMATS',v:'3 Types'},{l:'LOWEST ACCURACY',v:'68% (Reviews)'},{l:'STREAMING SOURCES',v:'2'}],
+    qs:[
+      {q:'IoT Sensors produce 18 million records per day. Which V of Big Data does this PRIMARILY represent?',opts:['Variety','Velocity','Volume','Veracity'],ans:2,hint:'Think about quantity of data.',fb:'✅ VOLUME — massive quantity is the key 5V here. 18M records/day = enormous volume.',co:'CO2'},
+      {q:'Social media arrives every 5 minutes and IoT is streamed continuously. This is which V?',opts:['Volume','Variety','Velocity','Value'],ans:2,hint:'Think about speed of data arrival.',fb:'✅ VELOCITY — the speed of data generation. Streaming & real-time = high velocity.',co:'CO2'},
+      {q:'Customer Reviews have only 68% accuracy. Which V does this data quality issue represent?',opts:['Volume','Velocity','Variety','Veracity'],ans:3,hint:'This V = trustworthiness.',fb:'✅ VERACITY — reliability/accuracy of data. Low veracity requires data cleaning.',co:'CO2'},
+      {q:'POS data has defined rows and columns stored in SQL. This is which data type?',opts:['Unstructured','Semi-structured','Structured','Metadata'],ans:2,hint:'Think: defined schema, rows & columns.',fb:'✅ Structured data = fixed schema (SQL/RDBMS). JSON/XML = semi-structured. Text/images = unstructured.',co:'CO1'},
+    ]
+  },
+  {
+    id:'u2c1',unit:'UNIT II',uColor:'var(--u2)',num:'CASE 002',
+    title:'SOCIAL MEDIA DISRUPTION',
+    desc:'A startup analyzes adoption drivers for Big Data. Identify key business motivations and the role of social media, IoE, and affordable technology.',
+    tags:['Business Drivers','IoE','KPIs','Digitization'],diff:'easy',xp:90,time:300,
+    cos:['CO1','CO2'],
+    tbl:{h:['Driver','Impact','Data Source','Adoption Rate'],
+      rows:[['Social Media Growth','Customer Insights','Twitter/FB/Instagram','87%'],
+            ['IoE Devices','Operational Data','Smart Sensors/RFID','74%'],
+            ['Affordable Cloud','Reduced IT Cost','AWS/Azure/GCP','91%'],
+            ['Digitization','Process Efficiency','ERP/CRM/Logs','83%'],
+            ['Hyper-connected Users','Behaviour Data','Mobile/Web Apps','79%']],
+      hi:[],hig:[2]},
+    chart:{l:'Business Adoption Rate (%)',v:[87,74,91,83,79],lb:['Social','IoE','Cloud','Digital','Users'],out:[2]},
+    ibs:[{l:'TOP DRIVER',v:'Cloud (91%)'},{l:'IoE ADOPTION',v:'74%'},{l:'AVG ADOPTION',v:'82.8%'},{l:'SOURCES',v:'5 Categories'}],
+    qs:[
+      {q:'Affordable cloud (AWS/Azure) at 91% is the top driver. This falls under which Big Data motivation?',opts:['Social Media Impact','Affordable Technology & Commodity Hardware','Internet of Everything','Digitization'],ans:1,hint:'Think cost reduction in IT.',fb:'✅ Affordable Technology / Commodity Hardware — cloud democratized Big Data tools for all businesses.',co:'CO1'},
+      {q:'Smart sensors and RFID tags generating operational data represent:',opts:['Business Intelligence','KPIs','Internet of Everything (IoE)','Data Provenance'],ans:2,hint:'All connected things generating data.',fb:'✅ Internet of Everything (IoE) — connects people, processes, data, and devices, all generating Big Data.',co:'CO2'},
+      {q:'A company tracks conversion rate (leads→sales). This is best called a:',opts:['Big Data Volume metric','Key Performance Indicator (KPI)','Semi-structured data','Veracity measure'],ans:1,hint:'Measurable value showing goal achievement.',fb:'✅ KPIs are quantifiable metrics evaluating business objective achievement. They drive analytics decisions.',co:'CO1'},
+      {q:'"WHY did sales drop last quarter?" — Which analytics type answers this?',opts:['Predictive Analytics','Prescriptive Analytics','Diagnostic Analytics','Descriptive Analytics'],ans:2,hint:'The key word is WHY.',fb:'✅ Diagnostic Analytics answers WHY. Descriptive=WHAT happened, Predictive=WHAT WILL, Prescriptive=WHAT SHOULD.',co:'CO2'},
+    ]
+  },
+  {
+    id:'u3c1',unit:'UNIT III',uColor:'var(--u3)',num:'CASE 003',
+    title:'HEALTHCARE DATA BREACH',
+    desc:'A hospital adopting Big Data faces privacy violations, governance failures, and real-time processing challenges. Evaluate their adoption readiness.',
+    tags:['Privacy','Security','Governance','Lifecycle'],diff:'medium',xp:110,time:360,
+    cos:['CO2','CO3'],
+    tbl:{h:['Challenge','Severity','Status','Risk'],
+      rows:[['Patient Privacy (HIPAA)','CRITICAL','❌ Non-compliant','HIGH'],
+            ['Real-time Latency','HIGH','⚠️ Partial','MEDIUM'],
+            ['Data Provenance','MEDIUM','❌ Missing','HIGH'],
+            ['Cloud Security','CRITICAL','⚠️ In Progress','HIGH'],
+            ['Governance Framework','HIGH','❌ Absent','CRITICAL']],
+      hi:[0,4],hig:[]},
+    chart:{l:'Risk Score (1-10)',v:[9,6,7,8,10],lb:['Privacy','Latency','Prov.','Cloud','Gov.'],out:[4]},
+    ibs:[{l:'CRITICAL ISSUES',v:'3 Found'},{l:'COMPLIANT',v:'0/5 Areas'},{l:'HIGHEST RISK',v:'Governance'},{l:'READY?',v:'NOT YET'}],
+    qs:[
+      {q:'The hospital lacks Data Provenance Tracking. What does data provenance mean?',opts:['Measuring data volume','Tracking origin and history of data','Real-time stream processing','Data compression'],ans:1,hint:'Provenance = origin & history.',fb:'✅ Data Provenance tracks where data came from, how it was transformed, who changed it — critical for compliance.',co:'CO2'},
+      {q:'Before building anything, they must justify cost vs benefit. This is which lifecycle phase?',opts:['Data Acquisition','Business Case Evaluation','Data Analysis','Visualization'],ans:1,hint:'This is the FIRST phase of the Big Data lifecycle.',fb:'✅ Business Case Evaluation is Phase 1 of the Big Data Analytics Lifecycle — justifying ROI before implementation.',co:'CO3'},
+      {q:'The hospital needs REAL-TIME patient vital alerts. Which adoption challenge does this represent?',opts:['Distinct Governance Requirements','Data Provenance','Limited Real-Time Support','Data Procurement'],ans:2,hint:'A known limitation of batch-oriented Big Data systems.',fb:'✅ Limited Real-Time Support — many Big Data systems are batch-oriented. Real-time needs Kafka/Spark Streaming.',co:'CO2'},
+      {q:'The hospital uses cloud infrastructure for their Big Data pipeline. In adoption considerations, cloud falls under:',opts:['Data Storage Layer','Distinct Methodology','Clouds (infrastructure consideration)','Data Procurement'],ans:2,hint:'The syllabus explicitly lists "clouds" as an adoption consideration.',fb:'✅ Clouds are a key Big Data adoption consideration — elastic scale, on-demand compute, cost efficiency.',co:'CO3'},
+    ]
+  },
+  {
+    id:'u4c1',unit:'UNIT IV',uColor:'var(--u4)',num:'CASE 004',
+    title:'NOSQL DATABASE FAILURE',
+    desc:'A fintech startup\'s MongoDB cluster crashes under load. Their architecture lacked proper sharding and replication. Diagnose the failure.',
+    tags:['NoSQL','Sharding','Replication','HDFS'],diff:'medium',xp:120,time:360,
+    cos:['CO3','CO4'],
+    tbl:{h:['Node','Role','Shard','Status','Replication'],
+      rows:[['Node-1','Primary','Shard A (1-1M)','✅ Online','→ Node-2'],
+            ['Node-2','Secondary','Shard A replica','✅ Online','← Node-1'],
+            ['Node-3','Primary','Shard B (1M-2M)','❌ DOWN','→ Node-4'],
+            ['Node-4','Secondary','Shard B replica','✅ Online','← Node-3'],
+            ['Node-5','Arbiter','—','✅ Online','Election only']],
+      hi:[2],hig:[0,1]},
+    chart:{l:'Node Availability (%)',v:[100,100,0,100,100],lb:['N1','N2','N3','N4','N5'],out:[2]},
+    ibs:[{l:'CLUSTER STATUS',v:'DEGRADED'},{l:'DOWN NODES',v:'1 (Node-3)'},{l:'DATA AT RISK',v:'Shard B Primary'},{l:'RECOVERY',v:'Failover → N4'}],
+    qs:[
+      {q:'Node-3 (Primary) is down but Node-4 (Secondary) is available. Which strategy allows Node-4 to take over?',opts:['Peer-to-Peer Replication','Master-Slave Replication with Failover','Sharding Only','HDFS Block Replication'],ans:1,hint:'Node-3 = master, Node-4 = slave.',fb:'✅ Master-Slave Replication — when master fails, a slave is promoted. This is MongoDB\'s default replica set behavior.',co:'CO4'},
+      {q:'User data is divided by user ID range across nodes (1-1M, 1M-2M). This is called:',opts:['Replication','Clustering','Sharding','Full backup'],ans:2,hint:'This horizontally partitions data across nodes.',fb:'✅ Sharding — horizontal partitioning across multiple nodes. Each shard holds a subset of data for horizontal scale.',co:'CO4'},
+      {q:'The startup wants BOTH sharding AND replication together. In MongoDB this is called:',opts:['HDFS Federation','Sharded Cluster with Replica Sets','Peer-to-Peer Cluster','NoSQL Denormalization'],ans:1,hint:'MongoDB\'s production-grade high-availability architecture.',fb:'✅ Sharded Cluster with Replica Sets — each shard is itself a replica set. Maximum scale + fault tolerance.',co:'CO4'},
+      {q:'HDFS splits large files into 128MB blocks distributed across DataNodes. This is:',opts:['NoSQL Sharding','Distributed File System with block storage','Master-Slave only','Peer-to-Peer sharding'],ans:1,hint:'HDFS = Hadoop Distributed File System.',fb:'✅ HDFS is a Distributed File System — blocks stored across DataNodes with 3x replication for fault tolerance.',co:'CO4'},
+    ]
+  },
+  {
+    id:'u5c1',unit:'UNIT V',uColor:'var(--u5)',num:'CASE 005',
+    title:'HADOOP WORD COUNT',
+    desc:'A news company counts word frequency across 10TB of articles using Hadoop MapReduce. Trace the execution through HDFS, YARN, Map, Shuffle, and Reduce.',
+    tags:['Hadoop','MapReduce','HDFS','YARN','Pig'],diff:'hard',xp:150,time:420,
+    cos:['CO3','CO4','CO5'],
+    tbl:{h:['Phase','Component','Input','Output','Role'],
+      rows:[['Input','HDFS DataNode','Raw Text Files','128MB Blocks','Storage'],
+            ['Map','Mapper Task','Text Block','(word,"1") pairs','Key-Value emit'],
+            ['Shuffle','YARN ResourceMgr','Map outputs','Sorted groups','Coordination'],
+            ['Reduce','Reducer Task','(word,[1,1,1...])','(word,count)','Aggregation'],
+            ['Output','HDFS NameNode','Reducer output','Result file','Metadata mgmt']],
+      hi:[],hig:[1,3]},
+    chart:{l:'Data Volume (relative %)',v:[100,85,60,30,15],lb:['Input','Map','Shuffle','Reduce','Output'],out:[]},
+    ibs:[{l:'INPUT SIZE',v:'10 TB'},{l:'MAP TASKS',v:'~80,000'},{l:'KV PAIRS',v:'Billions'},{l:'OUTPUT',v:'Word Counts'}],
+    qs:[
+      {q:'In MapReduce Word Count, the Map function emits _____ for each word.',opts:['(word, total_count)','(word, "1") — a key-value pair','(line_number, word)','(word, length)'],ans:1,hint:'MAP emits one pair per word occurrence.',fb:'✅ Map emits (word,"1") for each word. Reduce sums all "1"s: (word,[1,1,1]) → (word,3).',co:'CO3'},
+      {q:'YARN groups mapper outputs by key and sends to reducers. This phase is:',opts:['Mapping','Reducing','Shuffling and Sorting','HDFS Replication'],ans:2,hint:'Intermediate phase between Map and Reduce.',fb:'✅ Shuffle & Sort — transfers mapper output to reducers, sorting and grouping by key. Most network-intensive phase.',co:'CO4'},
+      {q:'Which HDFS component stores metadata (file names, block locations) but NOT actual data?',opts:['DataNode','TaskTracker','NameNode','NodeManager'],ans:2,hint:'This is the "master" node of HDFS.',fb:'✅ NameNode = HDFS master storing filesystem metadata. DataNodes store actual data blocks.',co:'CO4'},
+      {q:'Apache Pig writes data-flow scripts in which language?',opts:['HiveQL','Pig Latin','Flume DSL','Oozie XML'],ans:1,hint:'Pig has its own language named after itself.',fb:'✅ Pig Latin is Apache Pig\'s scripting language. It abstracts MapReduce: LOAD, FILTER, GROUP, STORE.',co:'CO5'},
+    ]
+  },
+  {
+    id:'u6c1',unit:'UNIT VI',uColor:'var(--u6)',num:'CASE 006',
+    title:'RETAIL SALES ANALYSIS',
+    desc:'A supermarket uses Big Data analysis techniques — statistical analysis, ML, data mining, and visual analysis — to predict sales and understand customer behavior.',
+    tags:['ML','Data Mining','Semantic Analysis','Visual Analysis'],diff:'hard',xp:160,time:420,
+    cos:['CO3','CO5'],
+    tbl:{h:['Technique','Answers','Method','Output'],
+      rows:[['Descriptive Stat','What were avg sales?','Mean/Median/Mode','Summary Stats'],
+            ['Data Mining','What items sell together?','Association Rules','Product Bundles'],
+            ['Machine Learning','Will this customer churn?','Classification (SVM)','Prediction'],
+            ['Semantic Analysis','What do reviews mean?','NLP / Sentiment','Sentiment Score'],
+            ['Visual Analysis','Where are hotspots?','Heat Maps / Charts','Dashboard']],
+      hi:[],hig:[1,2]},
+    chart:{l:'Sales ₹ Lakhs by Quarter',v:[42,55,48,73,61,89,54,95],lb:['Q1','Q2','Q3','Q4','Q5','Q6','Q7','Q8'],out:[7]},
+    ibs:[{l:'GROWTH',v:'+126% trend'},{l:'PEAK',v:'Q8 — ₹95L'},{l:'OUTLIER',v:'Q4 spike'},{l:'Q9 PREDICTION',v:'~₹102L'}],
+    qs:[
+      {q:'"Customers who buy bread also buy butter 78% of the time." Which technique is this?',opts:['Statistical Analysis','ML Classification','Data Mining — Association Rules','Qualitative Analysis'],ans:2,hint:'Discovers relationships between items in transactions.',fb:'✅ Data Mining — Association Rule Mining (Apriori). Support, Confidence, Lift measure association strength.',co:'CO3'},
+      {q:'The ML model predicts Churn: Yes or No. This is a _____ problem.',opts:['Regression (continuous output)','Classification (discrete output)','Clustering (unsupervised)','Dimensionality Reduction'],ans:1,hint:'Output is a category label, not a number.',fb:'✅ Classification — discrete output (Yes/No, Churn/No Churn). Algorithms: Decision Tree, SVM, Random Forest.',co:'CO3'},
+      {q:'Analyzing customer reviews to determine Positive/Negative/Neutral sentiment is:',opts:['Quantitative Analysis','Visual Analysis','Statistical Analysis','Semantic Analysis / NLP'],ans:3,hint:'Understanding meaning of text data.',fb:'✅ Semantic Analysis (NLP) — understanding meaning and sentiment of unstructured text. Used in social media monitoring.',co:'CO5'},
+      {q:'A dashboard with bar charts and heat maps helping managers spot patterns is:',opts:['Prescriptive Analytics','Machine Learning Pipeline','Visual Analysis / Data Visualization','Qualitative Analysis'],ans:2,hint:'Presents data in graphical form for human interpretation.',fb:'✅ Visual Analysis — charts, graphs, interactive dashboards. Key tools: Tableau, Power BI, D3.js, Apache Superset.',co:'CO5'},
+    ]
+  }
+];
+
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+let role='student', user=null, roomCode=null;
+let activeCase=null, qIdx=0, answers=[], timerInt=null, timeLeft=0, tStart=null, streak=0;
+let testInProgress=false;
+
+// ─── DB helpers ───
+function db(){ return JSON.parse(localStorage.getItem('dd3')||'{}'); }
+function sdb(d){ localStorage.setItem('dd3',JSON.stringify(d)); }
+
+function dbGet(section, def={}){ const d=db(); return d[section]||def; }
+function dbSet(section, val){ const d=db(); d[section]=val; sdb(d); }
+
+// STRUCTURE:
+// dd3.students[user] = {xp, streak, done[], results[]}
+// dd3.rooms[code] = {name, subject, cases[], students[], created}
+// dd3.customQs[] = [{unit, co, q, opts[], ans, hint, fb, id}]
+// dd3.results[] = {user, roomCode, caseId, unit, score, acc, timeSec, grade, xp, cos, ts}
+
+function getStudents(){ return dbGet('students'); }
+function setStudents(v){ dbSet('students',v); }
+function getRooms(){ return dbGet('rooms'); }
+function setRooms(v){ dbSet('rooms',v); }
+function getCustomQs(){ return dbGet('customQs',[]); }
+function setCustomQs(v){ dbSet('customQs',v); }
+function getResults(){ return dbGet('results',[]); }
+function addResult(r){ const rs=getResults(); rs.push(r); dbSet('results',rs); }
+
+// Ensure demo room exists
+function ensureDemoRoom(){
+  const rooms=getRooms();
+  if(!rooms['DEMO01']){
+    rooms['DEMO01']={name:'Demo Class — Section A',subject:'Big Data Analytics (CAP456)',cases:BUILTIN_CASES.map(c=>c.id),students:[],created:Date.now()};
+    setRooms(rooms);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  ANTI-REFRESH LOCK
+// ═══════════════════════════════════════════════════════════════
+function setTestLock(state){
+  if(state){
+    sessionStorage.setItem('dd3_test_lock','1');
+    sessionStorage.setItem('dd3_test_user',user||'');
+    sessionStorage.setItem('dd3_test_room',roomCode||'');
+  } else {
+    sessionStorage.removeItem('dd3_test_lock');
+    sessionStorage.removeItem('dd3_test_user');
+    sessionStorage.removeItem('dd3_test_room');
+  }
+}
+
+function checkRefreshLock(){
+  if(sessionStorage.getItem('dd3_test_lock')==='1'){
+    document.getElementById('antiRefreshOverlay').classList.add('on');
+    return true;
+  }
+  return false;
+}
+
+function clearRefreshLock(){
+  sessionStorage.removeItem('dd3_test_lock');
+  document.getElementById('antiRefreshOverlay').classList.remove('on');
+  // Mark that user was caught
+  const u=sessionStorage.getItem('dd3_test_user');
+  if(u){
+    const rs=getResults();
+    rs.push({user:u,roomCode:sessionStorage.getItem('dd3_test_room')||'',caseId:'REFRESH_CHEAT',unit:'—',score:0,acc:0,timeSec:0,grade:'D',xp:0,cos:[],ts:Date.now(),cheat:true});
+    dbSet('results',rs);
+  }
+  sessionStorage.removeItem('dd3_test_user');
+  sessionStorage.removeItem('dd3_test_room');
+}
+
+// On page load check for refresh during test
+window.addEventListener('load',()=>{
+  ensureDemoRoom();
+  if(checkRefreshLock()) return;
+  buildCaseAssignList();
+  renderCustomQs();
+  setupMcqUnitListener();
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  LOGIN
+// ═══════════════════════════════════════════════════════════════
+function setRole(r,el){
+  role=r;
+  document.querySelectorAll('.rtab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('passField').style.display=r==='teacher'?'flex':'none';
+  document.getElementById('roomField').style.display=r==='student'?'flex':'none';
+}
+
+function doLogin(){
+  const n=document.getElementById('lName').value.trim();
+  if(!n){toast('Enter your name/roll number','err');return;}
+  if(role==='teacher'){
+    const p=document.getElementById('lPass').value;
+    if(p!=='teach@123'){toast('Wrong teacher password','err');return;}
+    user='TEACHER_'+n; showScr('teacherScr'); loadTeacher();
+  } else {
+    const rc=document.getElementById('lRoom').value.trim().toUpperCase();
+    if(!rc){toast('Enter a room code given by your teacher','err');return;}
+    const rooms=getRooms();
+    if(!rooms[rc]){toast('Room "'+rc+'" does not exist. Ask your teacher.','err');return;}
+    user=n; roomCode=rc;
+    // Add student to room
+    const room=rooms[rc];
+    if(!room.students.includes(user)) room.students.push(user);
+    setRooms(rooms);
+    showScr('gameScr'); loadStudent();
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('loginScr').classList.contains('on')) doLogin();
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  STUDENT
+// ═══════════════════════════════════════════════════════════════
+function loadStudent(){
+  const sts=getStudents(); const me=sts[user]||{xp:0,streak:0,done:[]};
+  const rooms=getRooms(); const room=rooms[roomCode];
+  document.getElementById('userLabel').textContent=user.toUpperCase();
+  document.getElementById('roomLabel').textContent='ROOM: '+roomCode;
+  document.getElementById('ribRoom').textContent=roomCode;
+  document.getElementById('ribSubject').textContent=room.subject;
+  document.getElementById('ribStudents').textContent=room.students.length+' student(s) in this room';
+  document.getElementById('xpV').textContent=me.xp||0;
+  document.getElementById('strV').textContent=me.streak||0;
+  // Get cases for this room
+  const roomCases=getCasesForRoom(roomCode);
+  document.getElementById('caseV').textContent=(me.done||[]).filter(id=>roomCases.find(c=>c.id===id)).length+'/'+roomCases.length;
+  showView('caseSelectView');
+  renderCasesGrid(me, roomCases);
+}
+
+function getCasesForRoom(rc){
+  const rooms=getRooms(); const room=rooms[rc];
+  if(!room) return [];
+  const caseIds=room.cases||[];
+  // Get built-in + custom cases for this room
+  const customQs=getCustomQs();
+  // Group custom Qs by unit as "custom cases"
+  const allCases=[...BUILTIN_CASES.filter(c=>caseIds.includes(c.id))];
+  // Custom cases from teacher MCQ creator — grouped by unit
+  const customByUnit={};
+  customQs.forEach(q=>{
+    const key=q.unit;
+    if(!customByUnit[key]) customByUnit[key]=[];
+    customByUnit[key].push(q);
+  });
+  // Add custom cases if assigned
+  caseIds.forEach(id=>{
+    if(id.startsWith('custom_')){
+      const unit=id.replace('custom_','');
+      if(customByUnit[unit]&&customByUnit[unit].length>=2){
+        allCases.push(buildCustomCase(unit,customByUnit[unit]));
+      }
+    }
+  });
+  return allCases;
+}
+
+function buildCustomCase(unit, qs){
+  return {
+    id:'custom_'+unit, unit:unit, uColor:'var(--acc)',
+    num:'CUSTOM', title:unit.toUpperCase()+' — TEACHER QUIZ',
+    desc:'Questions created by your teacher for this unit.',
+    tags:['Custom','Teacher Created'], diff:'medium', xp:120, time:360,
+    cos:qs.map(q=>q.co).filter((v,i,a)=>a.indexOf(v)===i),
+    tbl:{h:['No.','Question Preview'],rows:qs.map((q,i)=>[(i+1)+'.',q.q.substring(0,45)+'...']),hi:[],hig:[]},
+    chart:{l:'Questions',v:qs.map((_,i)=>i+1),lb:qs.map((_,i)=>'Q'+(i+1)),out:[]},
+    ibs:[{l:'TOTAL QUESTIONS',v:qs.length},{l:'UNIT',v:unit},{l:'TYPE',v:'Teacher MCQ'},{l:'XP',v:'120'}],
+    qs:qs.map(q=>({q:q.q,opts:q.opts,ans:q.ans,hint:q.hint||'Think carefully.',fb:q.fb||'Review your notes.',co:q.co}))
+  };
+}
+
+function renderCasesGrid(me, cases){
+  const grid=document.getElementById('casesGrid');
+  if(!cases.length){grid.innerHTML='<div style="color:var(--mut);font-family:Space Mono,monospace;font-size:.8rem;padding:2rem;">No cases assigned to this room yet. Ask your teacher.</div>';return;}
+  grid.innerHTML=cases.map((c,i)=>{
+    const done=(me.done||[]).includes(c.id);
+    const locked=i>0&&!(me.done||[]).includes(cases[i-1].id);
+    return `<div class="case-card${locked?' locked':''}${done?' done':''}" onclick="${locked?'void(0)':'startCase(\''+c.id+'\')'}">
+      <div class="top-line" style="background:${c.uColor}"></div>
+      <div class="case-unit">${c.num||c.unit} ${done?'✅':locked?'🔒':''}</div>
+      <div class="case-title">${c.title}</div>
+      <div class="case-desc">${c.desc}</div>
+      <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.6rem;">${c.tags.map(t=>`<span class="chip">${t}</span>`).join('')}</div>
+      <div style="display:flex;gap:.35rem;flex-wrap:wrap;">${c.cos.map(co=>`<span class="chip tag-acc">${co}</span>`).join('')}</div>
+      <div class="case-foot"><span class="xp-lbl">⚡ ${c.xp} XP</span><span class="diff-${c.diff}">${c.diff.toUpperCase()}</span></div>
+    </div>`;
+  }).join('');
+}
+
+function startCase(id){
+  const roomCases=getCasesForRoom(roomCode);
+  activeCase=roomCases.find(c=>c.id===id);
+  if(!activeCase) return;
+  qIdx=0; answers=[]; tStart=Date.now(); streak=0;
+  testInProgress=true;
+  setTestLock(true); // ANTI-REFRESH LOCK ON
+  document.getElementById('cUnit').textContent=activeCase.unit;
+  document.getElementById('cUnit').style.color=activeCase.uColor;
+  document.getElementById('cTitle').textContent=activeCase.title;
+  document.getElementById('cDesc').textContent=activeCase.desc;
+  buildEvidence(activeCase);
+  renderQ(0);
+  startTimer(activeCase.time);
+  showView('activeCaseView');
+}
+
+function buildEvidence(c){
+  const t=c.tbl;
+  let th=t.h.map(h=>`<th>${h}</th>`).join('');
+  let tb=t.rows.map((r,i)=>{
+    let cls=t.hi.includes(i)?' class="hi-r"':t.hig.includes(i)?' class="hi-g"':'';
+    return `<tr${cls}>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+  }).join('');
+  const ch=c.chart; const mx=Math.max(...ch.v)||1;
+  const bars=ch.v.map((v,i)=>{
+    const h=Math.round((v/mx)*100)||2;
+    const isO=ch.out.includes(i);
+    return `<div class="bar${isO?' out':''}" style="height:${h}%;background:${isO?'var(--acc2)':c.uColor};opacity:${isO?1:.7};" title="${ch.lb[i]}: ${v}"></div>`;
+  }).join('');
+  const bLbls=ch.lb.map(l=>`<span>${l}</span>`).join('');
+  const ibs=c.ibs.map(b=>`<div class="ib"><div class="ib-lbl">${b.l}</div><div class="ib-val">${b.v}</div></div>`).join('');
+  document.getElementById('evidenceEl').innerHTML=`
+    <table class="dtbl"><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table>
+    <div class="chart-sec">
+      <div class="panel-lbl" style="margin-bottom:.55rem;">CHART — ${ch.l}</div>
+      <div class="bar-row">${bars}</div>
+      <div class="bar-lbls">${bLbls}</div>
+      ${ch.out.length?'<div style="font-size:.62rem;font-family:Space Mono,monospace;color:var(--acc2);margin-top:.3rem;">🔴 Orange = outlier / notable value</div>':''}
+    </div>
+    <div class="info-boxes">${ibs}</div>`;
+}
+
+function renderQ(idx){
+  const q=activeCase.qs[idx]; const tot=activeCase.qs.length;
+  document.getElementById('progFill').style.width=Math.round((idx/tot)*100)+'%';
+  document.getElementById('progTxt').textContent=`Q ${idx+1}/${tot}`;
+  document.getElementById('qPanel').innerHTML=`
+    <div class="q-card">
+      <div class="q-num">QUESTION ${idx+1} OF ${tot}</div>
+      <div class="co-tag">${q.co||''} — ${activeCase.unit}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="opts" id="opts">
+        ${q.opts.map((o,i)=>`<button class="opt" id="o${i}" onclick="pick(${i})"><span class="opt-lt">${String.fromCharCode(65+i)}</span>${o}</button>`).join('')}
+      </div>
+      <div class="feedback" id="fb"></div>
+      ${q.hint?`<button class="hint-btn" id="hBtn" onclick="showHint()">💡 HINT (−5 XP penalty)</button><div class="hint-box" id="hBox" data-used="0">${q.hint}</div>`:''}
+      <button class="btn-next" id="nBtn" onclick="nextQ()">${idx<tot-1?'NEXT QUESTION →':'FINISH CASE ✓'}</button>
+    </div>`;
+}
+
+function pick(i){
+  const q=activeCase.qs[qIdx]; const ok=i===q.ans;
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  document.getElementById('o'+i).classList.add(ok?'correct':'wrong');
+  if(!ok) document.getElementById('o'+q.ans).classList.add('correct');
+  const fb=document.getElementById('fb');
+  fb.className='feedback '+(ok?'ok':'no');
+  fb.textContent=ok?q.fb:'❌ Incorrect. '+q.fb;
+  fb.style.display='block';
+  document.getElementById('nBtn').style.display='block';
+  const hBtn=document.getElementById('hBtn');
+  if(hBtn) hBtn.style.display='none';
+  const hBox=document.getElementById('hBox');
+  const hUsed=hBox?hBox.dataset.used==='1':false;
+  answers.push({q:qIdx,sel:i,ok,hintUsed:hUsed});
+  if(ok) streak++; else streak=0;
+  document.getElementById('strV').textContent=streak;
+}
+
+function showHint(){
+  const hBox=document.getElementById('hBox');
+  if(hBox){hBox.style.display='block';hBox.dataset.used='1';}
+  const hBtn=document.getElementById('hBtn');
+  if(hBtn) hBtn.style.display='none';
+}
+
+function nextQ(){
+  qIdx++;
+  if(qIdx<activeCase.qs.length) renderQ(qIdx);
+  else finishCase();
+}
+
+function finishCase(){
+  clearInterval(timerInt);
+  setTestLock(false); // REMOVE ANTI-REFRESH LOCK
+  testInProgress=false;
+  const timeSec=Math.round((Date.now()-tStart)/1000);
+  const correct=answers.filter(a=>a.ok).length;
+  const tot=activeCase.qs.length;
+  const acc=Math.round((correct/tot)*100);
+  const hintsUsed=answers.filter(a=>a.hintUsed).length;
+  let score=Math.round((correct/tot)*70);
+  score+=timeLeft>120?20:timeLeft>60?10:5;
+  if(streak>=tot) score+=10;
+  score-=hintsUsed*5;
+  score=Math.max(0,Math.min(100,score));
+  const xp=Math.round((score/100)*activeCase.xp);
+  const grade=score>=85?'A':score>=70?'B':score>=55?'C':'D';
+  const m=Math.floor(timeSec/60),s=timeSec%60;
+  // Save student data
+  const sts=getStudents();
+  if(!sts[user]) sts[user]={xp:0,streak:0,done:[]};
+  sts[user].xp=(sts[user].xp||0)+xp;
+  sts[user].streak=streak;
+  if(!sts[user].done.includes(activeCase.id)) sts[user].done.push(activeCase.id);
+  setStudents(sts);
+  // Save result
+  addResult({user,roomCode,caseId:activeCase.id,unit:activeCase.unit,score,acc,timeSec,grade,xp,cos:activeCase.cos,ts:Date.now()});
+  // Update topbar
+  document.getElementById('xpV').textContent=sts[user].xp;
+  const roomCases=getCasesForRoom(roomCode);
+  document.getElementById('caseV').textContent=sts[user].done.filter(id=>roomCases.find(c=>c.id===id)).length+'/'+roomCases.length;
+  // Show result
+  document.getElementById('rGrade').textContent=grade;
+  document.getElementById('rGrade').className='rgrade '+grade;
+  document.getElementById('rScore').textContent=`Score: ${score}/100  ·  XP +${xp}`;
+  document.getElementById('rTitle').textContent=grade==='A'?'OUTSTANDING DETECTIVE!':grade==='B'?'SOLID INVESTIGATION':grade==='C'?'PARTIALLY SOLVED':'KEEP TRAINING';
+  document.getElementById('coList').innerHTML=(activeCase.cos||[]).map(co=>`<span class="co-pill">${co} ✓</span>`).join('');
+  document.getElementById('rbC').textContent=`${correct}/${tot}`;
+  document.getElementById('rbX').textContent=`+${xp}`;
+  document.getElementById('rbT').textContent=`${m}:${s.toString().padStart(2,'0')}`;
+  document.getElementById('rbA').textContent=`${acc}%`;
+  showView('resultView');
+  toast(`+${xp} XP · Grade ${grade} · Case Complete!`,'ok-t');
+}
+
+// ─── CRITICAL FIX: Back button ───
+function backToCases(){
+  // Stop any running timer
+  if(timerInt){clearInterval(timerInt);timerInt=null;}
+  testInProgress=false;
+  setTestLock(false);
+  activeCase=null; qIdx=0; answers=[];
+  // Reload student view properly
+  loadStudent();
+}
+
+// Timer
+function startTimer(sec){
+  timeLeft=sec; clearInterval(timerInt); updateTimer();
+  timerInt=setInterval(()=>{timeLeft--;updateTimer();if(timeLeft<=0){clearInterval(timerInt);finishCase();}},1000);
+}
+function updateTimer(){
+  const m=Math.floor(timeLeft/60),s=timeLeft%60;
+  const el=document.getElementById('timerV');
+  if(!el) return;
+  el.textContent=`${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+  el.className='timer-val'+(timeLeft<60?' red':'');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TEACHER
+// ═══════════════════════════════════════════════════════════════
+function loadTeacher(){
+  renderRooms();
+  renderLB();
+  renderCustomQs();
+  renderAnalytics();
+  populateLBRoomFilter();
+}
+
+// ROOMS
+function renderRooms(){
+  const rooms=getRooms();
+  const grid=document.getElementById('roomsGrid');
+  const entries=Object.entries(rooms);
+  if(!entries.length){grid.innerHTML='<div style="color:var(--mut);font-family:Space Mono,monospace;font-size:.78rem;">No rooms yet. Create one below.</div>';return;}
+  grid.innerHTML=entries.map(([code,r])=>{
+    const roomResults=getResults().filter(res=>res.roomCode===code&&!res.cheat);
+    const avg=roomResults.length?Math.round(roomResults.reduce((a,b)=>a+b.score,0)/roomResults.length):0;
+    return `<div class="room-card">
+      <div class="rc-top"></div>
+      <div class="room-code">${code}</div>
+      <div class="room-name">${r.name}</div>
+      <div class="room-sub">${r.subject}</div>
+      <div class="room-stats">
+        <div class="rs-item"><div class="rs-lbl">STUDENTS</div><div class="rs-val">${r.students.length}</div></div>
+        <div class="rs-item"><div class="rs-lbl">ATTEMPTS</div><div class="rs-val">${roomResults.length}</div></div>
+        <div class="rs-item"><div class="rs-lbl">AVG SCORE</div><div class="rs-val">${avg}%</div></div>
+        <div class="rs-item"><div class="rs-lbl">CASES</div><div class="rs-val">${(r.cases||[]).length}</div></div>
+      </div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+        <button class="btn ghost" style="font-size:.68rem;" onclick="copyRoomCode('${code}')">📋 COPY CODE</button>
+        <button class="btn ghost" style="font-size:.68rem;border-color:var(--err);color:var(--err);" onclick="deleteRoom('${code}')">🗑 DELETE</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function copyRoomCode(code){
+  navigator.clipboard.writeText(code).then(()=>toast('Room code "'+code+'" copied!','ok-t')).catch(()=>toast('Code: '+code));
+}
+
+function deleteRoom(code){
+  if(!confirm('Delete room "'+code+'"? Students in this room will lose access.')) return;
+  const rooms=getRooms(); delete rooms[code]; setRooms(rooms);
+  renderRooms(); toast('Room deleted');
+}
+
+function buildCaseAssignList(){
+  const el=document.getElementById('caseAssignList');
+  if(!el) return;
+  const customQs=getCustomQs();
+  const customUnits=[...new Set(customQs.map(q=>q.unit))];
+  const allOptions=[
+    ...BUILTIN_CASES.map(c=>({id:c.id,label:`${c.num} — ${c.title} (${c.unit})`})),
+    ...customUnits.map(u=>({id:'custom_'+u,label:`CUSTOM — ${u} Teacher Questions`}))
+  ];
+  el.innerHTML=allOptions.map(o=>`
+    <label style="display:flex;align-items:center;gap:.5rem;font-size:.78rem;cursor:pointer;font-family:DM Sans,sans-serif;color:var(--txt);">
+      <input type="checkbox" name="caseAssign" value="${o.id}" checked style="width:auto;accent-color:var(--acc);">
+      ${o.label}
+    </label>`).join('');
+}
+
+function createRoom(){
+  const name=document.getElementById('newRoomName').value.trim();
+  const subj=document.getElementById('newRoomSubj').value.trim();
+  if(!name||!subj){toast('Fill in room name and subject','err');return;}
+  // Generate unique code
+  const code=name.toUpperCase().replace(/[^A-Z0-9]/g,'').substring(0,4)+(Math.floor(Math.random()*90)+10);
+  const selected=[...document.querySelectorAll('input[name="caseAssign"]:checked')].map(cb=>cb.value);
+  if(!selected.length){toast('Select at least one case','err');return;}
+  const rooms=getRooms();
+  rooms[code]={name,subject:subj,cases:selected,students:[],created:Date.now()};
+  setRooms(rooms);
+  document.getElementById('newRoomName').value='';
+  document.getElementById('newRoomSubj').value='';
+  renderRooms();
+  populateLBRoomFilter();
+  toast(`Room "${code}" created! Share this code with students.`,'ok-t');
+}
+
+function populateLBRoomFilter(){
+  const sel=document.getElementById('lbRoomFilter');
+  const rooms=getRooms();
+  sel.innerHTML='<option value="all">ALL ROOMS</option>'+Object.keys(rooms).map(c=>`<option value="${c}">${c} — ${rooms[c].name}</option>`).join('');
+}
+
+// LEADERBOARD
+function renderLB(){
+  const filter=document.getElementById('lbRoomFilter')?.value||'all';
+  let results=getResults().filter(r=>!r.cheat&&r.caseId!=='REFRESH_CHEAT');
+  if(filter!=='all') results=results.filter(r=>r.roomCode===filter);
+  const students=getStudents();
+  // Stats
+  const uniqueStudents=new Set(results.map(r=>r.user));
+  document.getElementById('tcS').textContent=uniqueStudents.size;
+  document.getElementById('tcA').textContent=results.length;
+  const avg=results.length?Math.round(results.reduce((a,b)=>a+b.score,0)/results.length):0;
+  document.getElementById('tcAvg').textContent=avg+'%';
+  const top=results.sort((a,b)=>b.score-a.score)[0];
+  document.getElementById('tcTop').textContent=top?top.user.split(' ')[0].toUpperCase():'—';
+  // Best per student
+  const best={};
+  results.forEach(r=>{if(!best[r.user]||r.score>best[r.user].score) best[r.user]=r;});
+  const sorted=Object.values(best).sort((a,b)=>b.score-a.score);
+  const body=document.getElementById('lbBody');
+  if(!sorted.length){body.innerHTML='<div style="padding:2rem;text-align:center;font-family:Space Mono,monospace;color:var(--mut);font-size:.75rem;">NO STUDENT DATA YET</div>';return;}
+  body.innerHTML=sorted.map((s,i)=>{
+    const rc=i===0?'g1':i===1?'g2':i===2?'g3':'';
+    const m=Math.floor(s.timeSec/60),sec=s.timeSec%60;
+    const caseObj=BUILTIN_CASES.find(c=>c.id===s.caseId);
+    return `<div class="lb-row">
+      <span class="lb-rank ${rc}">${i+1}</span>
+      <span class="lb-nm">${s.user}</span>
+      <span class="lb-sc">${s.score}/100</span>
+      <span class="lb-unit">${s.unit||'—'}</span>
+      <span class="lb-tm">${m}:${sec.toString().padStart(2,'0')}</span>
+      <span class="lb-ac">${s.acc}%</span>
+      <span><span class="gp g${s.grade}">${s.grade}</span></span>
+    </div>`;
+  }).join('');
+  // Show cheaters section
+  const cheaters=getResults().filter(r=>r.cheat);
+  if(cheaters.length){
+    body.innerHTML+=`<div style="padding:1rem 1.2rem;background:rgba(239,68,68,.06);border-top:1px solid var(--bdr);">
+      <div style="font-size:.65rem;font-family:Space Mono,monospace;color:var(--err);margin-bottom:.5rem;">⚠️ REFRESH VIOLATIONS (${cheaters.length})</div>
+      ${cheaters.map(c=>`<div style="font-size:.75rem;font-family:Space Mono,monospace;color:var(--mut);">${c.user} — ${new Date(c.ts).toLocaleString()}</div>`).join('')}
+    </div>`;
+  }
+}
+
+// MCQ CREATOR
+function setupMcqUnitListener(){
+  const sel=document.getElementById('mcqUnit');
+  if(!sel) return;
+  sel.addEventListener('change',()=>{
+    document.getElementById('customSubjField').style.display=sel.value==='CUSTOM'?'flex':'none';
+  });
+}
+
+function saveCustomQ(){
+  const unit=document.getElementById('mcqUnit').value;
+  const co=document.getElementById('mcqCO').value.trim()||'CO1';
+  const q=document.getElementById('mcqQ').value.trim();
+  const opts=[0,1,2,3].map(i=>document.getElementById('op'+i).value.trim());
+  const ans=parseInt(document.querySelector('input[name="mcqCorrect"]:checked')?.value||'0');
+  const hint=document.getElementById('mcqHint').value.trim();
+  const fb=document.getElementById('mcqFb').value.trim();
+  if(!q){toast('Enter a question','err');return;}
+  if(opts.some(o=>!o)){toast('Fill all 4 options','err');return;}
+  if(!fb){toast('Enter an answer explanation','err');return;}
+  const customQ={id:'cq_'+Date.now(),unit:unit==='CUSTOM'?(document.getElementById('mcqCustomSubj').value.trim()||'CUSTOM'):unit,co,q,opts,ans,hint,fb};
+  const qs=getCustomQs(); qs.push(customQ); setCustomQs(qs);
+  // Clear form
+  document.getElementById('mcqQ').value='';
+  document.getElementById('mcqHint').value='';
+  document.getElementById('mcqFb').value='';
+  [0,1,2,3].forEach(i=>document.getElementById('op'+i).value='');
+  document.querySelector('input[name="mcqCorrect"][value="0"]').checked=true;
+  renderCustomQs();
+  buildCaseAssignList();
+  toast('Question saved!','ok-t');
+}
+
+function renderCustomQs(){
+  const qs=getCustomQs();
+  document.getElementById('myQCount').textContent=qs.length;
+  const el=document.getElementById('existingQs');
+  if(!el) return;
+  if(!qs.length){el.innerHTML='<div style="font-family:Space Mono,monospace;font-size:.75rem;color:var(--mut);">No custom questions yet. Create one above.</div>';return;}
+  el.innerHTML=qs.map((q,i)=>`
+    <div class="eq-card">
+      <div class="eq-text">
+        <div style="font-size:.62rem;font-family:Space Mono,monospace;color:var(--acc4);margin-bottom:.3rem;">${q.unit} · ${q.co}</div>
+        ${q.q}
+        <div class="eq-meta">Correct: ${String.fromCharCode(65+q.ans)}. ${q.opts[q.ans]}</div>
+      </div>
+      <button class="eq-del" onclick="deleteCustomQ(${i})">DELETE</button>
+    </div>`).join('');
+}
+
+function deleteCustomQ(i){
+  const qs=getCustomQs(); qs.splice(i,1); setCustomQs(qs);
+  renderCustomQs(); buildCaseAssignList(); toast('Question deleted');
+}
+
+// ANALYTICS
+function renderAnalytics(){
+  const results=getResults().filter(r=>!r.cheat);
+  const unitColors={'UNIT I':'var(--u1)','UNIT II':'var(--u2)','UNIT III':'var(--u3)','UNIT IV':'var(--u4)','UNIT V':'var(--u5)','UNIT VI':'var(--u6)'};
+  const unitStats={};
+  results.forEach(r=>{if(!unitStats[r.unit])unitStats[r.unit]=[];unitStats[r.unit].push(r);});
+  document.getElementById('unitAnalytics').innerHTML=Object.entries(unitStats).map(([u,rs])=>{
+    const avg=Math.round(rs.reduce((a,b)=>a+b.score,0)/rs.length);
+    return `<div class="an-card" style="border-top-color:${unitColors[u]||'var(--acc)'}">
+      <div class="an-title">${u}</div>
+      <div class="an-stats">
+        <div class="an-s"><div class="an-sl">ATTEMPTS</div><div class="an-sv" style="color:${unitColors[u]||'var(--acc)'}">${rs.length}</div></div>
+        <div class="an-s"><div class="an-sl">AVG</div><div class="an-sv">${avg}%</div></div>
+        <div class="an-s"><div class="an-sl">HIGHEST</div><div class="an-sv" style="color:var(--acc3)">${Math.max(...rs.map(r=>r.score))}</div></div>
+        <div class="an-s"><div class="an-sl">LOWEST</div><div class="an-sv" style="color:var(--acc2)">${Math.min(...rs.map(r=>r.score))}</div></div>
+      </div>
+    </div>`;
+  }).join('')||'<div style="color:var(--mut);font-family:Space Mono,monospace;font-size:.75rem;">No data yet.</div>';
+  // CO
+  const coMap={};
+  results.forEach(r=>(r.cos||[]).forEach(co=>{if(!coMap[co])coMap[co]={c:0,t:0};coMap[co].c++;coMap[co].t+=r.score;}));
+  const coDesc={'CO1':'Identify real-world Big Data applications','CO2':'Explain Big Data concepts & 5Vs','CO3':'Apply analytics tools & techniques','CO4':'Analyze Hadoop-based framework','CO5':'Evaluate Hadoop ecosystem components'};
+  document.getElementById('coAnalytics').innerHTML=Object.keys(coDesc).map(co=>{
+    const d=coMap[co]; const avg=d?Math.round(d.t/d.c):0;
+    return `<div class="co-bar-row">
+      <div class="co-bar-lbl"><span><strong style="color:var(--acc4)">${co}</strong> — ${coDesc[co]}</span><span>${d?d.c+' attempts':'No data'} · ${avg}%</span></div>
+      <div class="co-bar-bg"><div class="co-bar-fill" style="width:${avg}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// EXPORT / RESET
+function exportCSV(){
+  const results=getResults();
+  let csv='Name,Room,Unit,CaseID,Score,Accuracy,Time(s),Grade,XP,COs\n';
+  results.forEach(r=>{ csv+=`"${r.user}",${r.roomCode},${r.unit},${r.caseId},${r.score},${r.acc},${r.timeSec},${r.grade},${r.xp},"${(r.cos||[]).join('+')}"\n`; });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='cap456_results.csv'; a.click(); toast('CSV exported!','ok-t');
+}
+function resetAll(){
+  if(!confirm('Delete ALL student data? Cannot undo.')) return;
+  dbSet('students',{}); dbSet('results',[]);
+  loadTeacher(); toast('All student data cleared');
+}
+
+// TABS
+function tTab(t,el){
+  document.querySelectorAll('.ntab').forEach(b=>b.classList.remove('on')); el.classList.add('on');
+  ['roomsTab','lbTab','mcqTab','analyticsTab'].forEach(id=>document.getElementById(id).style.display='none');
+  const map={rooms:'roomsTab',lb:'lbTab',mcq:'mcqTab',analytics:'analyticsTab'};
+  document.getElementById(map[t]).style.display='block';
+  if(t==='lb'){renderLB();}
+  if(t==='analytics'){renderAnalytics();}
+  if(t==='mcq'){renderCustomQs();buildCaseAssignList();}
+  if(t==='rooms'){renderRooms();}
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════════════════
+function showScr(id){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+
+function showView(id){
+  ['caseSelectView','activeCaseView','resultView'].forEach(v=>{
+    const el=document.getElementById(v);
+    el.style.display='none';
+    el.classList.remove('on');
+  });
+  const el=document.getElementById(id);
+  if(id==='resultView'){ el.style.display='flex'; el.classList.add('on'); }
+  else if(id==='activeCaseView'){ el.style.display='flex'; el.classList.add('on'); }
+  else { el.style.display='block'; }
+}
+
+function logout(){
+  clearInterval(timerInt); timerInt=null;
+  setTestLock(false);
+  testInProgress=false;
+  user=null; roomCode=null; activeCase=null;
+  document.getElementById('lName').value='';
+  document.getElementById('lPass').value='';
+  document.getElementById('lRoom').value='';
+  showScr('loginScr');
+}
+
+let toastQueue=[];
+function toast(msg,type=''){
+  const wrap=document.getElementById('toastWrap');
+  const t=document.createElement('div');
+  t.className='toast '+(type||'');
+  t.textContent=msg;
+  wrap.appendChild(t);
+  setTimeout(()=>t.classList.add('on'),50);
+  setTimeout(()=>{t.classList.remove('on');setTimeout(()=>wrap.removeChild(t),400);},3000);
+}
+
+// Init
+document.getElementById('passField').style.display='none';
+</script>
+</body>
+</html>
